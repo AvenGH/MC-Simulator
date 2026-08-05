@@ -39,7 +39,7 @@ class BanAPI:
             """
             INSERT INTO banned_players (
                 "ID", player_id, date, reason
-            ) VALUES (%s, %s, %s)
+            ) VALUES (%s, %s, %s, %s)
             """, (ban_id, player_id, today, reason)
         )
 
@@ -49,7 +49,7 @@ class BanAPI:
     @classmethod
     def unban_player(cls, player_id):
         cls.cursor.execute(
-            f"DELETE FROM banned_players WHERE player_id = %s", player_id
+            f"DELETE FROM banned_players WHERE player_id = %s", (player_id, )
         )
 
     # Clears all banned players

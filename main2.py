@@ -37,10 +37,15 @@ class Game:
 
 
     def on_press(self, key):
+        if self.exit_game:
+            return
         try:
             key_str = str(key).lower().replace("'", "")  # Clean the string to match actions
             if key_str in Game.key_actions:
                 print(Game.key_actions[key_str])  # Mark the key as pressed
+
+            if key_str == 'e':
+                self.show_inventory()
 
             if key == Key.esc:  # If 'q' is pressed, exit the game
                 print("Exiting game...")
@@ -59,6 +64,17 @@ class Game:
             return False  # Stop listener if escape is pressed
 
 
+    def show_inventory(self):
+        inventory = PlayerAPI.fetch_player_by_username(self.username)["inventory"]
+        if not inventory:
+            print("Inventory is currently empty.")
+            return
+
+        print("\nInventory:")
+        for item in PlayerAPI.fetch_player_by_username(self.username)["inventory"]:
+            print(item)
+        print()
+
 # Function to listen for key events in a separate thread
     def start_listener(self):
         with Listener(on_press=self.on_press, on_release=self.on_release) as listener:
@@ -70,8 +86,8 @@ class Game:
         player_ids = [record["player_id"] for record in ban_records]
         usernames = [PlayerAPI.fetch_player_by_id(player_id)["username"] for player_id in player_ids]
         if username in usernames:
-            reason = PlayerAPI.fetch_player_by_username(username)["reason"]
-            print(f"Sorry! You are banned from this server! Reason: {reason}")
+            reason = BanAPI.fetch_banned_player_by_id(PlayerAPI.fetch_player_by_username(username)["ID"])["reason"]
+            print(f"\nSorry! You are banned from this server! Reason: {reason}")
             return True
             
 
@@ -80,7 +96,7 @@ class Game:
         player_ids = [record["player_id"] for record in whitelist_records]
         usernames = [PlayerAPI.fetch_player_by_id(player_id)["username"] for player_id in player_ids]
         if not username in usernames:
-            print(f"You are not whitelisted on this server!")
+            print(f"\nYou are not whitelisted on this server!")
             return False
         return True
 
@@ -109,12 +125,14 @@ class Game:
         op = input().lower()
         if op == 'q':
             self.exit_game = True
-            self.start()  # Return to the main menu
+            return
 
         # Game countdown to simulate loading
         for i in range(5, 0, -1):
             print(f"Loading game in {i} seconds...")
             time.sleep(1)
+
+        self.exit_game = False
 
         # Start the listener in a separate thread
         self.listener_thread = threading.Thread(target=self.start_listener)
@@ -124,16 +142,37 @@ class Game:
         # Allow user to press keys while in the game loop
         print("Press w, a, s, d to move, space to jump or ESC to quit")
 
+        self.exit_game = False
         # Game loop
         while not self.exit_game:
             time.sleep(0.1)  # Small delay to avoid high CPU usage during the loop
-            pass
+            kicked = PlayerAPI.fetch_player_by_username(self.username)["kicked"]
+            if kicked:
+                time.sleep(1)
+                print("\nKicked by an operator.")
+                PlayerAPI.modify_player(
+                    PlayerAPI.fetch_player_by_username(self.username)["ID"],
+                    "kicked",
+                    False
+                )
+                self.exit_game = True
+
+                if self.listener is not None:
+                    self.listener.stop() 
+                break
+
+            if self.is_banned(self.username) or not self.is_whitelisted(self.username):
+                self.exit_game = True
+                
+                if self.listener is not None:
+                    self.listener.stop() 
+                break
 
         Game.clear_input()
-        self.start()
 
 
 # Start the game when the script is executed
 if __name__ == '__main__':
     game = Game()
-    game.start()
+    while True:
+        game.start()

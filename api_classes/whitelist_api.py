@@ -49,7 +49,7 @@ class WhitelistAPI:
     @classmethod
     def unwhitelist_player(cls, player_id):
         cls.cursor.execute(
-            f"DELETE FROM whitelist WHERE player_id = %s", player_id
+            f"DELETE FROM whitelist WHERE player_id = %s", (player_id, )
         )
 
     # Clears all whitelisted players

@@ -45,13 +45,13 @@ class PlayerAPI:
 
     # Adds a player record to the database
     @classmethod
-    def add_player(cls, player_id, username, email):
+    def add_player(cls, player_id, username, email, inventory):
         cls.cursor.execute(
             """
             INSERT INTO players (
-                "ID", username, email
-            ) VALUES (%s, %s, %s)
-            """, (player_id, username, email)
+                "ID", username, email, inventory
+            ) VALUES (%s, %s, %s, %s)
+            """, (player_id, username, email, inventory)
         )
 
         return True
@@ -60,14 +60,14 @@ class PlayerAPI:
     @classmethod
     def modify_player(cls, player_id, field, value):
         cls.cursor.execute(
-            f"UPDATE players SET {field} = %s WHERE ID = %s", (value, player_id)
+            f"UPDATE players SET {field} = %s WHERE \"ID\" = %s", (value, player_id)
         )
     
     # Deletes the player record from the database
     @classmethod
     def delete_player(cls, player_id):
         cls.cursor.execute(
-            f"DELETE FROM players WHERE ID = %s", player_id
+            f"DELETE FROM players WHERE \"ID\" = %s", player_id
         )
 
     # Deletes all players from the database
@@ -76,3 +76,9 @@ class PlayerAPI:
         cls.cursor.execute(
             f"DELETE FROM players"
         )
+
+
+if __name__ == '__main__':
+    PlayerAPI.connect_db()
+    #PlayerAPI.add_player(5, "username", "avnikumar32@gmail.com", ["Rotten Flesh", "Raw Chicken"])
+    print(PlayerAPI.fetch_player_by_id(5)["inventory"])

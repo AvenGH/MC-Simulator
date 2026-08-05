@@ -144,7 +144,7 @@ class AccountSystem:
             tk.messagebox.showerror("Error", "Email already exists.")
         else:
             userid = generate_random_id.generate_player_id()
-            PlayerAPI.add_player(userid, name.get(), email.get()) # Adds the customer record to the database
+            PlayerAPI.add_player(userid, name.get().lower(), email.get()) # Adds the customer record to the database
             return True
 
         
