@@ -5,6 +5,7 @@ from api_classes.whitelist_api import WhitelistAPI
 from api_classes.ban_api import BanAPI
 from util import generate_random_id
 import datacomp as dc
+import access_data as ad
 
 PlayerAPI.connect_db()
 WhitelistAPI.connect_db()
@@ -233,18 +234,53 @@ class AdminConsole:
 
 
     @classmethod
-    def set_difficulty(cls, user_input):
+    def set_difficulty(cls, user_input, cmd):
+        server_properties = ad.loadData("text", "server_properties.json")
+        current_difficulty = server_properties["gamemode"]
         if len(user_input.split(" ")) == 1:
-            print("\n[SERVER] The difficulty is Normal")
+            print(f"\n[SERVER] The difficulty is {current_difficulty}")
             return
         
         if len(user_input.split(" ")) == 2:
-            difficulty = user_input.split(" ")[1]
+            difficulty = user_input.split(" ")[1].lower()
             if difficulty in ["peaceful", "easy", "normal", "hard"]:
                 print(f"[SERVER] The difficulty has been set to {difficulty.title()}")
+                server_properties["gamemode"] = difficulty.title()
+                ad.saveData("text", "server_properties.json", server_properties)
                 return
 
             print(f"Unknown difficulty '{difficulty.title()}'")
+
+        if len(user_input.split(" ")) > 2:
+            trailing_data = user_input.split()[2].replace(" ","")
+            print(f"\nExpected whitespace to end one argument, but found trailing data at position {user_input.index(trailing_data)}: {user_input}<--[HERE]")
+            return
+
+
+    @classmethod
+    def set_gamemode(cls, user_input, cmd):
+        server_properties = ad.loadData("text", "server_properties.json")
+        current_gamemode = server_properties["gamemode"]
+
+        if len(user_input.split(" ")) == 1:
+            print(f"\n[SERVER] The gamemode is {current_gamemode}")
+            return
+        
+        if len(user_input.split(" ")) == 2:
+            gamemode = user_input.split(" ")[1].lower()
+            if gamemode in ["creative", "survival", "spectator", "adventure"]:
+                print(f"[SERVER] The gamemode has been set to {gamemode.title()}")
+                server_properties["gamemode"] = gamemode.title()
+                ad.saveData("text", "server_properties.json", server_properties)
+                return
+
+            if gamemode == "default":
+                print(f"[SERVER] The gamemode has been set to default game mode {server_properties["default-gamemode"].title()}")
+                server_properties["gamemode"] = server_properties["default-gamemode"]
+                ad.saveData("text", "server_properties.json", server_properties)
+                return
+
+            print(f"Unknown gamemode '{gamemode.title()}'")
 
         if len(user_input.split(" ")) > 2:
             trailing_data = user_input.split()[2].replace(" ","")
@@ -266,6 +302,7 @@ class AdminConsole:
             'clear': cls.clear,
             'give': cls.give,
             'difficulty': cls.set_difficulty,
+            'gamemode': cls.set_gamemode,
             'exit': exit
         }
 

@@ -6,6 +6,7 @@ import msvcrt
 from api_classes.whitelist_api import WhitelistAPI
 from api_classes.ban_api import BanAPI
 from api_classes.player_api import PlayerAPI
+import access_data as ad
 
 PlayerAPI.connect_db()
 WhitelistAPI.connect_db()
@@ -28,6 +29,7 @@ class Game:
         self.listener = None
         self.keys_pressed = set()
         self.username = ""
+        self.server_properties = ad.loadData("text", "server_properties.json")
 
 
     @staticmethod
@@ -95,7 +97,7 @@ class Game:
         whitelist_records = WhitelistAPI.get_whitelisted_players()
         player_ids = [record["player_id"] for record in whitelist_records]
         usernames = [PlayerAPI.fetch_player_by_id(player_id)["username"] for player_id in player_ids]
-        if not username in usernames:
+        if not username in usernames and self.server_properties["white-list"]:
             print(f"\nYou are not whitelisted on this server!")
             return False
         return True
@@ -111,7 +113,7 @@ class Game:
             print("Goodbye!")
             exit()  # Exit the loop and end the program
 
-        if not self.is_banned(username) and self.is_whitelisted(username):
+        if not self.is_banned(username) and (self.is_whitelisted(username)):
             self.username = username
             self.play()
 
